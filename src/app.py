@@ -1,5 +1,4 @@
 import json
-import os
 import pydeck as pdk
 import streamlit as st
 
@@ -131,6 +130,29 @@ with st.sidebar:
         st.metric("Difficulty",   TOUR["difficulty"])
 
     st.divider()
+
+        # ── Map style switcher ─────────────────────────────────────────────────────
+    st.subheader("Map Style")
+    map_style_choice = st.radio(
+        "Style",
+        options=["🌑 Dark", "🛰️ Satellite"],
+        index=0,
+        label_visibility="collapsed",
+    )
+
+    mapbox_token = None
+    if map_style_choice == "🛰️ Satellite":
+        mapbox_token = st.text_input(
+            "Mapbox Token",
+            type="password",
+            placeholder="pk.ey…",
+            help="Required for satellite imagery. Get a free token at mapbox.com",
+        )
+        if not mapbox_token:
+            st.warning("Enter a Mapbox token to enable satellite view.")
+
+    st.divider()
+
     st.subheader("Stops")
     for poi in POIS:
         st.markdown(f"**{poi['name']}** — {poi['stay']}")
@@ -245,10 +267,18 @@ view = pdk.ViewState(
     bearing=10,
 )
 
+if map_style_choice == "🛰️ Satellite" and mapbox_token:
+    map_style = "mapbox://styles/mapbox/satellite-streets-v12"
+    api_keys  = {"mapbox": mapbox_token}
+else:
+    map_style = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+    api_keys  = {}
+
 deck = pdk.Deck(
     layers=[route_layer, poi_layer, photo_layer, text_layer],
     initial_view_state=view,
-    map_style="mapbox://styles/mapbox/satellite-streets-v12",
+    map_style=map_style,
+    api_keys=api_keys or None,
     tooltip=tooltip,
 )
 
